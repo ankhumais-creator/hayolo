@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ikon">#FFC933</color>
+    <color name="latar">#BFE0E4</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:colorBackground">@color/latar</item>
+    </style>
+</resources>
