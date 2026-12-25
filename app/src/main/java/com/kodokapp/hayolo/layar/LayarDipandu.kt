@@ -27,6 +27,7 @@ import com.kodokapp.hayolo.Pemeriksaan
 import com.kodokapp.hayolo.periksa.Hasil
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 
 private fun sudah(tes: Tes, keadaan: Keadaan, alur: Alur) =
     tes in alur.dijawab || (tes != Tes.KAMERA && tes != Tes.SENTER && tes in keadaan.hasil)
@@ -35,7 +36,7 @@ private fun sudah(tes: Tes, keadaan: Keadaan, alur: Alur) =
 class Tesnya(val tes: Tes, val selesai: (Hasil?) -> Unit) {
     fun selesai(nilai: Nilai, isi: String) = selesai(Hasil(tes, nilai, isi))
 
-    fun lewati() = selesai(Nilai.DILEWATI, "Belum dites.")
+    fun lewati() = selesai(Nilai.DILEWATI, t("Belum dites.", "Skipped."))
 }
 
 @Composable
@@ -95,13 +96,13 @@ fun LayarDipandu(vm: Pemeriksaan, keadaan: Keadaan, alur: Alur) {
     val berikut = daftar.firstOrNull { !sudah(it, keadaan, alur) }
     Kerangka(bawah = {
         if (berikut == null) {
-            TombolUtama("Lihat hasil") { vm.ke(Langkah.HASIL) }
+            TombolUtama(t("Lihat hasil", "See results")) { vm.ke(Langkah.HASIL) }
         } else {
-            TombolUtama(if (daftar.any { sudah(it, keadaan, alur) }) "Lanjut" else "Mulai") { alur.tesAktif = berikut }
-            TombolTeks("Lihat hasil sekarang") { vm.ke(Langkah.HASIL) }
+            TombolUtama(if (daftar.any { sudah(it, keadaan, alur) }) t("Lanjut", "Next") else t("Mulai", "Start")) { alur.tesAktif = berikut }
+            TombolTeks(t("Lihat hasil sekarang", "See results now")) { vm.ke(Langkah.HASIL) }
         }
     }) {
-        Judul("Tes bareng")
+        Judul(t("Tes langsung", "Guided tests"))
         for (tes in daftar) {
             val hasil = keadaan.hasil[tes]?.takeIf { sudah(tes, keadaan, alur) }
             Row(

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kodokapp.hayolo.periksa.Hasil
 import com.kodokapp.hayolo.periksa.Nilai
+import com.kodokapp.hayolo.t
 
 /** Isi yang bisa digulir, dengan tombol yang nempel di bawah. */
 @Composable
@@ -134,11 +135,11 @@ fun TombolTeks(teks: String, modifier: Modifier = Modifier.fillMaxWidth(), onCli
 }
 
 fun namaNilai(nilai: Nilai) = when (nilai) {
-    Nilai.BAGUS -> "Bagus"
-    Nilai.CATATAN -> "Perlu dicatat"
-    Nilai.BAHAYA -> "Bahaya"
-    Nilai.TIDAK_TERBACA -> "Nggak terbaca"
-    Nilai.DILEWATI -> "Belum dites"
+    Nilai.BAGUS -> t("Bagus", "Good")
+    Nilai.CATATAN -> t("Perlu dicatat", "Worth noting")
+    Nilai.BAHAYA -> t("Bahaya", "Dealbreaker")
+    Nilai.TIDAK_TERBACA -> t("Nggak kebaca", "Can’t read")
+    Nilai.DILEWATI -> t("Belum dites", "Skipped")
 }
 
 /** Dipakai layar dan gambar laporan, jadi digambar langsung di Canvas Android. */
@@ -195,7 +196,7 @@ fun BarisHasil(hasil: Hasil, muncul: Boolean = false, ulangi: (() -> Unit)? = nu
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(hasil.tes.judul, style = GayaTebal)
             Text(hasil.isi)
-            if (ulangi != null) TombolKedua("Ulangi", Modifier, ulangi)
+            if (ulangi != null) TombolKedua(t("Ulangi", "Retry"), Modifier, ulangi)
         }
     }
 }

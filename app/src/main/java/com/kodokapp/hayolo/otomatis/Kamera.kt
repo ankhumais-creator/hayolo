@@ -22,6 +22,7 @@ import android.util.Log
 import com.kodokapp.hayolo.periksa.Hasil
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
@@ -40,18 +41,19 @@ class Kamera(context: Context) {
         val foto = mutableListOf<Foto>()
         val gagal = mutableListOf<String>()
         val gelap = mutableListOf<String>()
-        var senter = Hasil(Tes.SENTER, Nilai.TIDAK_TERBACA, "HP ini bilang nggak punya senter.")
+        var senter = Hasil(Tes.SENTER, Nilai.TIDAK_TERBACA, t("HP ini bilang nggak punya senter.", "This phone says it has no flashlight."))
         val utas = HandlerThread("hayolo-kamera").apply { start() }
         try {
-            val urut = mutableMapOf<String, Int>()
+            val urut = mutableMapOf<Boolean, Int>()
             var senterDites = false
             for (id in manajer.cameraIdList) {
                 val sifat = manajer.getCameraCharacteristics(id)
-                val dasar = if (sifat[CameraCharacteristics.LENS_FACING] == CameraMetadata.LENS_FACING_FRONT) "depan" else "belakang"
-                val ke = urut.merge(dasar, 1, Int::plus)!!
-                val nama = if (ke == 1) "Kamera $dasar" else "Kamera $dasar $ke"
-                val pakaiSenter = !senterDites && dasar == "belakang" && sifat[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true
-                kabar("Jepret ${nama.lowercase()}")
+                val depan = sifat[CameraCharacteristics.LENS_FACING] == CameraMetadata.LENS_FACING_FRONT
+                val ke = urut.merge(depan, 1, Int::plus)!!
+                val dasar = if (depan) t("Kamera depan", "Front camera") else t("Kamera belakang", "Back camera")
+                val nama = if (ke == 1) dasar else "$dasar $ke"
+                val pakaiSenter = !senterDites && !depan && sifat[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true
+                kabar(t("Jepret ${nama.lowercase()}", "Snapping with the ${nama.lowercase()}"))
                 val potret = runCatching { withTimeout(9000) { potret(id, sifat, Handler(utas.looper), pakaiSenter) } }
                     .onFailure { Log.w("Hayolo", "kamera $id: $it") }.getOrNull()
                 if (potret == null) {
@@ -63,9 +65,9 @@ class Kamera(context: Context) {
                 if (pakaiSenter) {
                     senterDites = true
                     senter = if (potret.terangSenter!! > potret.terang * 1.08 + 1.5) {
-                        Hasil(Tes.SENTER, Nilai.BAGUS, "Senternya nyala.")
+                        Hasil(Tes.SENTER, Nilai.BAGUS, t("Senternya nyala.", "The flashlight works."))
                     } else {
-                        Hasil(Tes.SENTER, Nilai.TIDAK_TERBACA, "Cahayanya nggak kelihatan di kamera. Coba nyalakan sendiri.")
+                        Hasil(Tes.SENTER, Nilai.TIDAK_TERBACA, t("Cahayanya nggak kelihatan di kamera. Coba nyalakan sendiri.", "The camera didn’t see the light. Try turning it on yourself."))
                     }
                 }
             }
@@ -73,10 +75,21 @@ class Kamera(context: Context) {
             utas.quitSafely()
         }
         val kamera = when {
-            foto.isEmpty() && gagal.isEmpty() -> Hasil(Tes.KAMERA, Nilai.CATATAN, "Nggak ada kamera yang kebaca.")
-            gagal.isNotEmpty() -> Hasil(Tes.KAMERA, Nilai.CATATAN, "Nggak bisa dibuka: ${gagal.joinToString(", ")}.")
-            gelap.isNotEmpty() -> Hasil(Tes.KAMERA, Nilai.TIDAK_TERBACA, "Fotonya gelap polos: ${gelap.joinToString(", ")}. Kalau tadi ketutup, ulangi.")
-            else -> Hasil(Tes.KAMERA, Nilai.BAGUS, "${foto.size} kamera bisa motret.")
+            foto.isEmpty() && gagal.isEmpty() ->
+                Hasil(Tes.KAMERA, Nilai.CATATAN, t("Nggak ada kamera yang kebaca.", "No camera found."))
+            gagal.isNotEmpty() -> gagal.joinToString(", ").let {
+                Hasil(Tes.KAMERA, Nilai.CATATAN, t("Nggak bisa dibuka: $it.", "Couldn’t open: $it."))
+            }
+            gelap.isNotEmpty() -> gelap.joinToString(", ").let {
+                Hasil(
+                    Tes.KAMERA, Nilai.TIDAK_TERBACA,
+                    t("Fotonya gelap total: $it. Kalau tadi ketutup, ulangi.", "Pitch-black photo: $it. If it was covered, try again."),
+                )
+            }
+            else -> Hasil(
+                Tes.KAMERA, Nilai.BAGUS,
+                t("${foto.size} kamera bisa motret.", if (foto.size == 1) "1 camera takes photos." else "${foto.size} cameras take photos."),
+            )
         }
         return HasilKamera(kamera, senter, foto)
     }

@@ -18,6 +18,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Bahasa atau zona waktu HP bisa berubah selama prosesnya masih hidup.
+        Bahasa.muat(this)
+        HayoloApp.buatSaluran(this)
         val bilah = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bilah, navigationBarStyle = bilah)
         Hitung.kirim(this)

@@ -148,7 +148,7 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
                 _keadaan.update { it.copy(maju = 0.4f * i / urutan.size) }
                 tes(t)
             }
-            kabar("Nunggu GPS")
+            kabar(t("Nunggu GPS", "Waiting for GPS"))
             gps.await()
             _keadaan.update { it.copy(sedang = null, maju = 1f) }
         }
@@ -167,23 +167,23 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
 
     private suspend fun tes(tes: Tes) {
         fun kalauBoleh(izin: String, apa: String) =
-            if (izin(izin)) null else Hasil(tes, Nilai.DILEWATI, "Izin $apa belum dikasih.")
+            if (izin(izin)) null else Hasil(tes, Nilai.DILEWATI, t("Izin $apa belum dikasih.", "No $apa permission yet."))
         try {
             when (tes) {
                 Tes.SPEK -> {
-                    kabar("Cek RAM dan memori")
+                    kabar(t("Cek RAM dan memori", "Checking RAM and storage"))
                     val id = keadaan.value.identitas ?: keadaan.first { it.identitas != null }.identitas!!
                     catat(nilaiSpek(id.ram, id.memori, keadaan.value.iklanRam, keadaan.value.iklanMemori))
                 }
-                Tes.BOOTLOADER -> { kabar("Tanya chip keamanan"); catatGabung(withContext(Dispatchers.IO) { Gembok.periksa() }) }
-                Tes.SENSOR -> { kabar("Cek sensor gerak"); catat(gerak.sensor()) }
-                Tes.GETAR -> { kabar("Getarin HP"); catat(gerak.getar()) }
+                Tes.BOOTLOADER -> { kabar(t("Cek chip keamanan", "Asking the security chip")); catatGabung(withContext(Dispatchers.IO) { Gembok.periksa() }) }
+                Tes.SENSOR -> { kabar(t("Cek sensor gerak", "Checking motion sensors")); catat(gerak.sensor()) }
+                Tes.GETAR -> { kabar(t("Getarin HP", "Vibrating the phone")); catat(gerak.getar()) }
                 Tes.SUARA -> {
-                    kabar("Bunyikan speaker, dengarkan lewat mik")
-                    catat(kalauBoleh(Manifest.permission.RECORD_AUDIO, "mik") ?: suara.periksa())
+                    kabar(t("Bunyikan speaker, rekam lewat mikrofon", "Playing a sound and listening with the mic"))
+                    catat(kalauBoleh(Manifest.permission.RECORD_AUDIO, t("mikrofon", "mic")) ?: suara.periksa())
                 }
                 Tes.KAMERA, Tes.SENTER -> {
-                    val tolak = kalauBoleh(Manifest.permission.CAMERA, "kamera")
+                    val tolak = kalauBoleh(Manifest.permission.CAMERA, t("kamera", "camera"))
                     if (tolak != null) catat(tolak.copy(tes = Tes.KAMERA)) else {
                         val h = Kamera(getApplication()).periksa(::kabar)
                         _keadaan.update { it.copy(foto = h.foto) }
@@ -191,14 +191,14 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
                         catat(h.senter)
                     }
                 }
-                Tes.WIFI -> { kabar("Cek Wi-Fi"); catat(jaringan.wifi()) }
-                Tes.BLUETOOTH -> { kabar("Cek Bluetooth"); catat(jaringan.bluetooth()) }
-                Tes.NFC -> { kabar("Cek NFC"); catat(jaringan.nfc()) }
-                Tes.SIM -> { kabar("Cek sinyal"); catat(jaringan.sim()) }
-                Tes.GPS -> { if (kerjaUlang) kabar("Cari satelit"); catat(kalauBoleh(Manifest.permission.ACCESS_FINE_LOCATION, "lokasi") ?: jaringan.gps()) }
-                Tes.SIKLUS -> { kabar("Baca catatan baterai"); catatGabung(baterai.siklus()) }
+                Tes.WIFI -> { kabar(t("Cek Wi-Fi", "Checking Wi-Fi")); catat(jaringan.wifi()) }
+                Tes.BLUETOOTH -> { kabar(t("Cek Bluetooth", "Checking Bluetooth")); catat(jaringan.bluetooth()) }
+                Tes.NFC -> { kabar(t("Cek NFC", "Checking NFC")); catat(jaringan.nfc()) }
+                Tes.SIM -> { kabar(t("Cek sinyal", "Checking signal")); catat(jaringan.sim()) }
+                Tes.GPS -> { if (kerjaUlang) kabar(t("Cari satelit", "Looking for satellites")); catat(kalauBoleh(Manifest.permission.ACCESS_FINE_LOCATION, t("lokasi", "location")) ?: jaringan.gps()) }
+                Tes.SIKLUS -> { kabar(t("Baca catatan baterai", "Reading battery records")); catatGabung(baterai.siklus()) }
                 Tes.BEBAN -> {
-                    kabar("Kebut prosesor, pantau baterai")
+                    kabar(t("Kebut prosesor, pantau baterai", "Stressing the processor, watching the battery"))
                     catatGabung(baterai.beban { p -> _keadaan.update { it.copy(maju = maxOf(it.maju, 0.4f + 0.6f * p)) } })
                 }
                 else -> Unit
@@ -207,7 +207,7 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
             throw e
         } catch (e: Exception) {
             Log.w("Hayolo", "tes $tes gagal", e)
-            catatGabung(Hasil(tes, Nilai.TIDAK_TERBACA, "Tesnya gagal jalan di HP ini."))
+            catatGabung(Hasil(tes, Nilai.TIDAK_TERBACA, t("Tesnya gagal jalan di HP ini.", "This test couldn’t run on this phone.")))
         }
     }
 
@@ -215,7 +215,11 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
 
     fun penjualMenolak() {
         LayananPasang.berhenti(getApplication())
-        catat(Hasil(Tes.AKSES, Nilai.BAHAYA, "Penjualnya nggak mau riwayat HP-nya dibaca. Mending cari yang lain."))
+        val pesan = t(
+            "Penjualnya nggak mau riwayat HP-nya dibaca. Mending cari yang lain.",
+            "The seller won’t let you read the phone’s history. Find another phone.",
+        )
+        catat(Hasil(Tes.AKSES, Nilai.BAHAYA, pesan))
         _keadaan.update { it.copy(langkah = Langkah.HASIL) }
     }
 
@@ -223,8 +227,8 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
     fun lewatiRiwayat() {
         LayananPasang.berhenti(getApplication())
         catat(
-            if (bisaRiwayat) Hasil(Tes.AKSES, Nilai.DILEWATI, "Belum berhasil nyambung, jadi riwayatnya belum kebaca.")
-            else Hasil(Tes.AKSES, Nilai.TIDAK_TERBACA, "Android di bawah 11 nggak bisa dibaca riwayatnya tanpa komputer."),
+            if (bisaRiwayat) Hasil(Tes.AKSES, Nilai.DILEWATI, t("Belum berhasil nyambung, jadi riwayatnya belum kebaca.", "Couldn’t connect, so the history wasn’t read."))
+            else Hasil(Tes.AKSES, Nilai.TIDAK_TERBACA, t("Android di bawah 11 nggak bisa dibaca riwayatnya tanpa komputer.", "Below Android 11, history can’t be read without a computer.")),
         )
         _keadaan.update { it.copy(langkah = Langkah.DIPANDU) }
     }
@@ -241,14 +245,19 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
                 // Kalau nggak satu pun kebaca, sambungannya yang bermasalah.
                 if (hasil.all { it.nilai == Nilai.TIDAK_TERBACA || it.tes == Tes.MEREK }) {
                     adb.putus()
-                    adb.ubahTahap(TahapAdb.PUTUS, "Sempat nyambung, tapi riwayatnya nggak kebaca. Matikan lalu nyalakan lagi Debugging nirkabel, terus ulangi.")
+                    adb.ubahTahap(TahapAdb.PUTUS) {
+                        t(
+                            "Sempat nyambung, tapi riwayatnya nggak kebaca. Matikan lalu nyalakan lagi Debugging nirkabel, terus ulangi.",
+                            "Connected, but the history couldn’t be read. Turn Wireless debugging off and on, then try again.",
+                        )
+                    }
                     return@launch
                 }
                 if (keadaan.value.hasil[Tes.BEBAN]?.nilai == Nilai.TIDAK_TERBACA && riwayat.teganganLangsung() != null) {
-                    kabar("Ulangi tes baterai dengan data langsung")
+                    kabar(t("Ngulang tes baterai pakai data langsung", "Redoing the battery test with live data"))
                     catatGabung(baterai.beban(beratMs = 20_000, ukur = { riwayat.teganganLangsung() }))
                 }
-                catat(Hasil(Tes.AKSES, Nilai.BAGUS, "Penjualnya ngizinin, riwayatnya kebaca."))
+                catat(Hasil(Tes.AKSES, Nilai.BAGUS, t("Penjualnya ngizinin, riwayatnya kebaca.", "The seller allowed it, and the history was read.")))
                 _keadaan.update { it.copy(riwayatSelesai = true) }
             } finally {
                 membaca = false
@@ -261,7 +270,7 @@ class Pemeriksaan(app: Application) : AndroidViewModel(app) {
         if (kerja?.isActive == true) return
         kerja = viewModelScope.launch {
             LayananPasang.berhenti(getApplication())
-            kabar("Balikin setelan HP")
+            kabar(t("Balikin setelan HP", "Restoring the phone’s settings"))
             val beres = if (debugNirkabelNyala) riwayat.beresin(opsiDeveloperAwal) else true
             _keadaan.update { it.copy(sedang = null, beres = beres) }
         }

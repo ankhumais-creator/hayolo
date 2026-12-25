@@ -41,6 +41,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.kodokapp.hayolo.periksa.Nilai
+import com.kodokapp.hayolo.t
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -68,38 +69,40 @@ private fun LayarPenuh(terang: Boolean) {
     }
 }
 
-private val WARNA = listOf(
-    "merah" to Color.Red, "hijau" to Color.Green, "biru" to Color.Blue, "putih" to Color.White, "hitam" to Color.Black,
+private fun warnaTes() = listOf(
+    t("merah", "red") to Color.Red, t("hijau", "green") to Color.Green, t("biru", "blue") to Color.Blue,
+    t("putih", "white") to Color.White, t("hitam", "black") to Color.Black,
 )
 
 @Composable
 fun TesWarna(t: Tesnya) {
     // -1 = petunjuk, 0..4 = warna, 5 = pertanyaan.
     var ke by rememberSaveable { mutableIntStateOf(-1) }
-    if (ke in WARNA.indices) {
+    val daftar = warnaTes()
+    if (ke in daftar.indices) {
         LayarPenuh(terang = true)
-        val (nama, warna) = WARNA[ke]
+        val (nama, warna) = daftar[ke]
         Box(
             Modifier.fillMaxSize().background(warna)
-                .semantics { contentDescription = "Layar $nama, pencet buat ganti warna" }
+                .semantics { contentDescription = t("Layar $nama, pencet buat ganti warna", "Solid $nama screen, tap to change color") }
                 .clickable(remember { MutableInteractionSource() }, indication = null) { ke++ },
         )
         return
     }
     Kerangka(bawah = {
         if (ke < 0) {
-            TombolUtama("Mulai") { ke = 0 }
+            TombolUtama(t("Mulai", "Start")) { ke = 0 }
         } else {
-            TombolKedua("Ada cacatnya") { t.selesai(Nilai.CATATAN, "Ada cacat di layarnya.") }
-            TombolUtama("Mulus") { t.selesai(Nilai.BAGUS, "Warnanya mulus.") }
-            TombolTeks("Ulangi warnanya") { ke = 0 }
+            TombolKedua(t("Ada cacatnya", "Found a flaw")) { t.selesai(Nilai.CATATAN, t("Ada cacat di layarnya.", "The screen has a flaw.")) }
+            TombolUtama(t("Mulus", "Flawless")) { t.selesai(Nilai.BAGUS, t("Warnanya mulus.", "Colors look clean.")) }
+            TombolTeks(t("Ulangi warnanya", "Show colors again")) { ke = 0 }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
         Text(
-            if (ke < 0) "Bersihin layarnya, terangin paling terang. Pencet layar buat ganti warna."
-            else "Ada titik mati, garis, bercak, atau bekas bayangan?",
+            if (ke < 0) t("Bersihin layarnya, terangin paling terang. Pencet layar buat ganti warna.", "Wipe the screen and turn the brightness all the way up. Tap it to change color.")
+            else t("Ada titik mati, garis, bercak, atau bekas bayangan?", "Any dead pixels, lines, blotches, or burn-in?"),
         )
     }
 }
@@ -110,11 +113,11 @@ fun TesSentuh(t: Tesnya) {
     var tahap by rememberSaveable { mutableIntStateOf(0) }
     if (tahap == 0) {
         Kerangka(bawah = {
-            TombolUtama("Mulai") { tahap = 1 }
-            TombolTeks("Lewati") { t.lewati() }
+            TombolUtama(t("Mulai", "Start")) { tahap = 1 }
+            TombolTeks(t("Lewati", "Skip")) { t.lewati() }
         }) {
             Judul(t.tes.judul)
-            Text("Usap semua kotaknya.")
+            Text(t("Usap semua kotaknya.", "Swipe over every square."))
         }
         return
     }
@@ -144,7 +147,7 @@ private fun Kotak(t: Tesnya, tahap: Int, duaJari: () -> Unit) {
                 while (true) {
                     val peristiwa = awaitPointerEvent(PointerEventPass.Initial)
                     if (tahap == 2) {
-                        if (peristiwa.changes.count { it.pressed } >= 2) t.selesai(Nilai.BAGUS, "Semua bagian layar bisa disentuh.")
+                        if (peristiwa.changes.count { it.pressed } >= 2) t.selesai(Nilai.BAGUS, t("Semua bagian layar bisa disentuh.", "Every part of the screen responds to touch."))
                         continue
                     }
                     val k = Kisi((size.width / sisi).roundToInt().coerceAtLeast(1), (size.height / sisi).roundToInt().coerceAtLeast(1))
@@ -201,17 +204,19 @@ private fun Kotak(t: Tesnya, tahap: Int, duaJari: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                if (tahap == 1) "Usap semua kotaknya." else "Sekarang tempel dua jari.",
+                if (tahap == 1) t("Usap semua kotaknya.", "Swipe over every square.") else t("Sekarang tempel dua jari.", "Now touch with two fingers."),
                 Modifier.background(Color.White, Sudut).padding(8.dp),
                 style = GayaSubjudul,
                 textAlign = TextAlign.Center,
             )
             if (tahap == 2 || tombol) {
-                TombolKedua("Ada yang nggak bisa", Modifier.background(Color.White, Sudut)) {
+                TombolKedua(t("Ada yang nggak bisa", "Something won’t respond"), Modifier.background(Color.White, Sudut)) {
                     if (tahap == 2) {
-                        t.selesai(Nilai.CATATAN, "Nggak bisa disentuh dua jari sekaligus.")
+                        t.selesai(Nilai.CATATAN, t("Nggak bisa disentuh dua jari sekaligus.", "It can’t read two fingers at once."))
                     } else {
-                        t.selesai(Nilai.CATATAN, "Ada ${(kisi.jumlah - kena.size).coerceAtLeast(1)} kotak yang nggak mau disentuh.")
+                        val n = (kisi.jumlah - kena.size).coerceAtLeast(1)
+                        val en = if (n == 1) "1 square didn’t respond to touch." else "$n squares didn’t respond to touch."
+                        t.selesai(Nilai.CATATAN, t("Ada $n kotak yang nggak mau disentuh.", en))
                     }
                 }
             }

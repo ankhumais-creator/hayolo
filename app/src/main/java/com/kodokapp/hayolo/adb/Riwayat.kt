@@ -14,6 +14,7 @@ import com.kodokapp.hayolo.periksa.nilaiSiklus
 import com.kodokapp.hayolo.periksa.teganganMv
 import android.os.Build
 import android.util.Log
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.CancellationException
 
 /** Semua perintah di sini hanya membaca, kecuali izin untuk Hayolo sendiri dan [beresin]. */
@@ -31,12 +32,12 @@ class Riwayat(private val context: Context) {
     }
 
     suspend fun periksa(kabar: (String) -> Unit): List<Hasil> = buildList {
-        kabar("Baca identitas HP")
+        kabar(t("Baca identitas HP", "Reading phone details"))
         val prop = PembacaRiwayat.bacaProp(baca("getprop"))
         PembacaRiwayat.bootloader(prop)?.let(::add)
         add(nilaiMerek(Build.BRAND, Build.MODEL, prop["ro.product.vendor.brand"]))
 
-        kabar("Baca catatan baterai")
+        kabar(t("Baca catatan baterai", "Reading battery records"))
         val battery = baca("dumpsys battery")
         val sysfs = baca(
             "for d in battery bms; do for f in charge_full charge_full_design cycle_count; do " +
@@ -46,7 +47,7 @@ class Riwayat(private val context: Context) {
         add(PembacaRiwayat.kesehatan(kesehatanResmi(), battery, sysfs, statistik))
         PembacaRiwayat.siklus(battery, sysfs)?.let { add(nilaiSiklus(it)) }
 
-        kabar("Cari catatan restart")
+        kabar(t("Cari catatan restart", "Looking for restart logs"))
         add(
             PembacaRiwayat.restart(
                 dropbox = baca("dumpsys dropbox", 20_000L),
@@ -55,15 +56,15 @@ class Riwayat(private val context: Context) {
             ),
         )
 
-        kabar("Cek akun yang tertinggal")
+        kabar(t("Cek akun yang masih nyangkut", "Checking for leftover accounts"))
         // Nama akun dibuang di sisi shell, jadi nggak pernah masuk ke aplikasi. Penanda di akhir = perintahnya jalan.
         val akun = baca("dumpsys account | grep -o 'Account {.*type=[^}]*}' | sed 's/.*type=//;s/}.*//' | sort -u; echo SELESAI")
         add(
             if (akun.endsWith("SELESAI")) PembacaRiwayat.akun(akun.removeSuffix("SELESAI"))
-            else Hasil(Tes.AKUN, Nilai.TIDAK_TERBACA, "Daftar akunnya nggak kebaca."),
+            else Hasil(Tes.AKUN, Nilai.TIDAK_TERBACA, t("Daftar akunnya nggak kebaca.", "Couldn’t read the account list.")),
         )
 
-        kabar("Cek kunci cicilan")
+        kabar(t("Cek kunci cicilan", "Checking for finance locks"))
         add(PembacaRiwayat.kredit(baca("dumpsys device_policy"), prop, baca("pm list packages")))
     }
 

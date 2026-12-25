@@ -1,5 +1,6 @@
 package com.kodokapp.hayolo
 
+import com.kodokapp.hayolo.Bahasa
 import com.kodokapp.hayolo.otomatis.Gembok
 import com.kodokapp.hayolo.periksa.*
 import org.bouncycastle.asn1.*
@@ -16,6 +17,14 @@ class LogikaTest {
     private fun h(t: Tes, n: Nilai) = Hasil(t, n, "x")
     private val semuaBagus = Tes.entries.map { h(it, Nilai.BAGUS) }
     private fun ganti(vararg baru: Hasil) = semuaBagus.filter { a -> baru.none { it.tes == a.tes } } + baru
+
+    // Bahasa
+
+    @Test fun `bahasa otomatis dari bahasa HP dan zona waktu`() {
+        assertTrue(Bahasa.otomatisInggris(listOf("en"), "America/New_York"))
+        assertFalse(Bahasa.otomatisInggris(listOf("en"), "Asia/Jakarta"))
+        assertFalse(Bahasa.otomatisInggris(listOf("id"), "Europe/London"))
+    }
 
     // Putusan
 
@@ -175,7 +184,7 @@ class LogikaTest {
         assertEquals(Nilai.BAGUS, nilaiSuara(listOf(.01, .01), listOf(.8, .5), true).nilai)
         assertEquals(Nilai.CATATAN, nilaiSuara(listOf(.01, .01), listOf(.8, .02), true).nilai)
         assertEquals(Nilai.CATATAN, nilaiSuara(listOf(.01, .01), listOf(.01, .01), true).nilai)
-        assertTrue("Mik-nya" in nilaiSuara(listOf(.0, .0), listOf(.0, .0), false).isi)
+        assertTrue("Mikrofonnya" in nilaiSuara(listOf(.0, .0), listOf(.0, .0), false).isi)
     }
 
     // Attestation

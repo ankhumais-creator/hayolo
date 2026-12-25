@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kodokapp.hayolo.MainActivity
 import com.kodokapp.hayolo.Pemeriksaan
 import com.kodokapp.hayolo.periksa.Nilai
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.launch
 
 @Composable
@@ -58,21 +59,25 @@ fun TesTombol(t: Tesnya) {
         }
     }
     LaunchedEffect(naik && turun && power) {
-        if (naik && turun && power) t.selesai(Nilai.BAGUS, "Volume dan power normal.")
+        if (naik && turun && power) t.selesai(Nilai.BAGUS, t("Volume dan power normal.", "Volume and power buttons work."))
     }
     Kerangka(bawah = {
-        TombolKedua("Ada yang mati") {
+        TombolKedua(t("Ada yang mati", "A button’s dead")) {
             val mati = listOfNotNull(
-                "volume naik".takeUnless { naik }, "volume turun".takeUnless { turun }, "power".takeUnless { power },
+                t("volume naik", "volume up").takeUnless { naik }, t("volume turun", "volume down").takeUnless { turun },
+                "power".takeUnless { power },
             )
-            if (mati.isNotEmpty()) t.selesai(Nilai.CATATAN, "Tombol ${mati.joinToString(", ")} nggak jalan.")
+            if (mati.isNotEmpty()) {
+                val daftar = mati.joinToString(", ")
+                t.selesai(Nilai.CATATAN, t("Tombol $daftar nggak jalan.", "Not working: $daftar."))
+            }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
-        Text("Pencet volume naik, volume turun, lalu tombol power sekali. Habis itu nyalakan lagi layarnya.")
-        Penanda("Volume naik", naik)
-        Penanda("Volume turun", turun)
+        Text(t("Pencet volume naik, volume turun, lalu tombol power sekali. Habis itu nyalakan lagi layarnya.", "Press volume up, volume down, then power once. Then turn the screen back on."))
+        Penanda(t("Volume naik", "Volume up"), naik)
+        Penanda(t("Volume turun", "Volume down"), turun)
         Penanda("Power", power)
     }
 }
@@ -99,21 +104,21 @@ fun TesTelinga(t: Tesnya, vm: Pemeriksaan) {
     }
     Kerangka(bawah = {
         when (tahap) {
-            0 -> TombolUtama("Bunyikan") { bunyikan() }
-            1 -> TombolUtama("Lagi bunyi...", aktif = false) {}
+            0 -> TombolUtama(t("Bunyikan", "Play sound")) { bunyikan() }
+            1 -> TombolUtama(t("Lagi bunyi...", "Playing..."), aktif = false) {}
             else -> {
-                TombolKedua("Nggak ada") { t.selesai(Nilai.CATATAN, "Nggak ada suaranya.") }
-                TombolKedua("Pecah atau pelan") { t.selesai(Nilai.CATATAN, "Suaranya pecah atau pelan.") }
-                TombolUtama("Jelas") { t.selesai(Nilai.BAGUS, "Kedengaran jelas.") }
-                if (tahap == 2) TombolTeks("Bunyikan lagi") { bunyikan() }
+                TombolKedua(t("Nggak ada", "No sound")) { t.selesai(Nilai.CATATAN, t("Nggak ada suaranya.", "No sound.")) }
+                TombolKedua(t("Pecah atau pelan", "Crackly or quiet")) { t.selesai(Nilai.CATATAN, t("Suaranya pecah atau pelan.", "The sound is crackly or quiet.")) }
+                TombolUtama(t("Jelas", "Clear")) { t.selesai(Nilai.BAGUS, t("Kedengaran jelas.", "Sounds clear.")) }
+                if (tahap == 2) TombolTeks(t("Bunyikan lagi", "Play again")) { bunyikan() }
             }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
-        Text("Tempel HP ke kuping, kayak lagi nelpon.")
-        if (tahap == 3) Text("Speaker telinganya nggak bisa dites dari aplikasi. Coba nelpon sebentar, terus jawab di bawah.", style = GayaTebal)
-        if (tahap >= 2) Subjudul("Kedengaran?")
+        Text(t("Tempel HP ke kuping, kayak lagi nelpon.", "Hold the phone to your ear, like on a call."))
+        if (tahap == 3) Text(t("Speaker telinganya nggak bisa dites dari aplikasi. Coba nelpon sebentar, terus jawab di bawah.", "The app can’t test this earpiece. Make a quick call, then answer below."), style = GayaTebal)
+        if (tahap >= 2) Subjudul(t("Kedengaran?", "Can you hear it?"))
     }
 }
 
@@ -128,29 +133,29 @@ fun TesDekat(t: Tesnya, vm: Pemeriksaan) {
     LaunchedEffect(nelpon) {
         if (!nelpon) vm.gerak.dekat().collect {
             dekat = it
-            if (it) pernah = true else if (pernah) t.selesai(Nilai.BAGUS, "Jalan normal.")
+            if (it) pernah = true else if (pernah) t.selesai(Nilai.BAGUS, t("Jalan normal.", "Works fine."))
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (nelpon) sudahKeluar = true }
     Kerangka(bawah = {
         when {
-            !nelpon -> TombolKedua("Nggak bereaksi") { nelpon = true }
-            !sudahKeluar -> TombolUtama("Buka telepon") { context.buka(Intent.ACTION_DIAL) }
+            !nelpon -> TombolKedua(t("Nggak bereaksi", "No reaction")) { nelpon = true }
+            !sudahKeluar -> TombolUtama(t("Buka telepon", "Open Phone")) { context.buka(Intent.ACTION_DIAL) }
             else -> {
-                TombolKedua("Tetap nyala") { t.selesai(Nilai.CATATAN, "Layarnya tetap nyala waktu nelpon, jadi bisa kepencet pipi.") }
-                TombolUtama("Mati") { t.selesai(Nilai.BAGUS, "Layarnya mati waktu nempel di pipi. Normal.") }
-                TombolTeks("Nelpon lagi") { context.buka(Intent.ACTION_DIAL) }
+                TombolKedua(t("Tetap nyala", "Stays on")) { t.selesai(Nilai.CATATAN, t("Layarnya tetap nyala waktu nelpon, jadi bisa kepencet pipi.", "The screen stays on during calls, so your cheek can press things.")) }
+                TombolUtama(t("Mati", "Turns off")) { t.selesai(Nilai.BAGUS, t("Layarnya mati waktu nempel di pipi. Normal.", "The screen turns off against your cheek. That’s normal.")) }
+                TombolTeks(t("Nelpon lagi", "Call again")) { context.buka(Intent.ACTION_DIAL) }
             }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
         if (nelpon) {
-            Text("Di HP ini dicobanya sambil nelpon. Telepon siapa aja, lewat WhatsApp juga bisa, terus tempel ke pipi.")
-            if (sudahKeluar) Subjudul("Layarnya mati waktu nempel?")
+            Text(t("Di HP ini dicobanya sambil nelpon. Telepon siapa aja, lewat WhatsApp juga bisa, terus tempel ke pipi.", "Test this one during a call. Call anyone, WhatsApp works too, then hold it to your cheek."))
+            if (sudahKeluar) Subjudul(t("Layarnya mati waktu nempel?", "Did the screen turn off?"))
         } else {
-            Text("Tutup bagian atas layar pakai tangan, lalu lepas.")
-            if (dekat) Subjudul("Ketutup. Sekarang lepas.")
+            Text(t("Tutup bagian atas layar pakai tangan, lalu angkat tangannya.", "Cover the top of the screen with your hand, then uncover it."))
+            if (dekat) Subjudul(t("Ketutup. Sekarang angkat tangannya.", "Covered. Now uncover it."))
         }
     }
 }
@@ -158,7 +163,7 @@ fun TesDekat(t: Tesnya, vm: Pemeriksaan) {
 @Composable
 fun TesSidik(t: Tesnya) {
     if (Build.VERSION.SDK_INT < 28) {
-        SidikBuntu(t, "Coba sendiri di Pengaturan.")
+        SidikBuntu(t, t("Coba sendiri di Pengaturan.", "Try it yourself in Settings."))
     } else {
         SidikDicoba(t)
     }
@@ -167,8 +172,8 @@ fun TesSidik(t: Tesnya) {
 @Composable
 private fun SidikBuntu(t: Tesnya, pesan: String) {
     Kerangka(bawah = {
-        TombolUtama("Lanjut") { t.selesai(Nilai.TIDAK_TERBACA, pesan) }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolUtama(t("Lanjut", "Next")) { t.selesai(Nilai.TIDAK_TERBACA, pesan) }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
         Text(pesan)
@@ -189,7 +194,7 @@ private fun SidikDicoba(t: Tesnya) {
         val utas = context.mainExecutor
         val jawab = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
-                t.selesai(Nilai.BAGUS, "Sidik jarinya kebaca.")
+                t.selesai(Nilai.BAGUS, t("Sidik jarinya kebaca.", "The fingerprint was read."))
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
@@ -198,9 +203,9 @@ private fun SidikDicoba(t: Tesnya) {
         }
         runCatching {
             BiometricPrompt.Builder(context)
-                .setTitle("Tes sidik jari")
-                .setDescription("Tempel jari yang sudah terdaftar.")
-                .setNegativeButton("Batal", utas) { _, _ -> gagal = true }
+                .setTitle(t("Tes sidik jari", "Fingerprint test"))
+                .setDescription(t("Tempel jari yang sudah terdaftar.", "Touch the sensor with a registered finger."))
+                .setNegativeButton(t("Batal", "Cancel"), utas) { _, _ -> gagal = true }
                 // Wajah di kebanyakan HP nggak masuk kelas ini, jadi yang dites benar sidik jarinya.
                 .apply { if (Build.VERSION.SDK_INT >= 30) setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG) }
                 .build()
@@ -208,20 +213,20 @@ private fun SidikDicoba(t: Tesnya) {
         }.onFailure { gagal = true }
     }
     if (kosong) {
-        SidikBuntu(t, "Belum ada sidik jari terdaftar. Coba daftarkan satu di Pengaturan.")
+        SidikBuntu(t, t("Belum ada sidik jari terdaftar. Coba daftarkan dulu di Pengaturan.", "No fingerprint saved. Add one in Settings to test it."))
         return
     }
     Kerangka(bawah = {
         if (gagal) {
-            TombolKedua("Nggak bisa") { t.selesai(Nilai.CATATAN, "Sidik jarinya nggak kebaca.") }
-            TombolUtama("Coba lagi") { coba() }
+            TombolKedua(t("Nggak bisa", "Doesn’t work")) { t.selesai(Nilai.CATATAN, t("Sidik jarinya nggak kebaca.", "The fingerprint wasn’t read.")) }
+            TombolUtama(t("Coba lagi", "Try again")) { coba() }
         } else {
-            TombolUtama("Tes sidik jari") { coba() }
+            TombolUtama(t("Tes sidik jari", "Test fingerprint")) { coba() }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
-        Text("Minta penjualnya tempel jari yang sudah terdaftar.")
+        Text(t("Minta penjualnya tempel jari yang sudah terdaftar.", "Ask the seller to scan a registered finger."))
     }
 }
 
@@ -240,12 +245,12 @@ fun TesSenter(t: Tesnya) {
         onDispose { nyalakan(false) }
     }
     Kerangka(bawah = {
-        TombolKedua("Mati") { t.selesai(Nilai.CATATAN, "Senternya mati.") }
-        TombolUtama("Nyala") { t.selesai(Nilai.BAGUS, "Senternya nyala.") }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolKedua(t("Mati", "No light")) { t.selesai(Nilai.CATATAN, t("Senternya mati.", "The flashlight doesn’t work.")) }
+        TombolUtama(t("Nyala", "It’s on")) { t.selesai(Nilai.BAGUS, t("Senternya nyala.", "The flashlight works.")) }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
-        Subjudul("Senternya nyala?")
+        Subjudul(t("Senternya nyala?", "Is the flashlight on?"))
     }
 }
 
@@ -265,22 +270,22 @@ fun TesCas(t: Tesnya, vm: Pemeriksaan) {
     }
     Kerangka(bawah = {
         if (pernahNgisi) {
-            TombolKedua("Putus-putus") { t.selesai(Nilai.CATATAN, "Colokan casnya longgar.") }
-            TombolUtama("Aman") {
-                val angka = arus?.takeIf { it > 0 }?.let { " Arusnya $it mA." }.orEmpty()
-                t.selesai(Nilai.BAGUS, "Ngisi normal.$angka")
+            TombolKedua(t("Putus-putus", "Cuts out")) { t.selesai(Nilai.CATATAN, t("Colokan casnya longgar.", "The charging port is loose.")) }
+            TombolUtama(t("Aman", "Steady")) {
+                val angka = arus?.takeIf { it > 0 }?.let { t(" Arusnya $it mA.", " Current: $it mA.") }.orEmpty()
+                t.selesai(Nilai.BAGUS, t("Ngisi normal.$angka", "Charges normally.$angka"))
             }
         } else {
-            TombolKedua("Sudah dicolok, nggak ngisi") { t.selesai(Nilai.CATATAN, "Dicolok tapi nggak ngisi.") }
+            TombolKedua(t("Sudah dicolok, nggak ngisi", "Plugged in, no charge")) { t.selesai(Nilai.CATATAN, t("Dicolok tapi nggak ngisi.", "Plugged in, but not charging.")) }
         }
-        TombolTeks("Lewati") { t.lewati() }
+        TombolTeks(t("Lewati", "Skip")) { t.lewati() }
     }) {
         Judul(t.tes.judul)
         if (pernahNgisi) {
-            Text("Goyang dikit kabelnya. Kalau putus-putus, colokannya longgar.")
-            Subjudul(if (ngisi) "Lagi ngisi" else "Putus")
+            Text(t("Goyang dikit kabelnya. Kalau putus-putus, colokannya longgar.", "Wiggle the cable a bit. If charging cuts out, the port is loose."))
+            Subjudul(if (ngisi) t("Lagi ngisi", "Charging") else t("Putus", "Cut out"))
         } else {
-            Text("Colok casnya.")
+            Text(t("Colok casnya.", "Plug in the charger."))
         }
     }
 }

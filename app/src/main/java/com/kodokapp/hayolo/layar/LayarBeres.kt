@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.kodokapp.hayolo.Keadaan
 import com.kodokapp.hayolo.Langkah
 import com.kodokapp.hayolo.Pemeriksaan
+import com.kodokapp.hayolo.t
 
 @Composable
 fun LayarBeres(vm: Pemeriksaan, keadaan: Keadaan) {
@@ -24,24 +25,24 @@ fun LayarBeres(vm: Pemeriksaan, keadaan: Keadaan) {
     Kerangka(bawah = {
         when (keadaan.beres) {
             true -> {
-                TombolKedua("Balik ke hasil") { vm.ke(Langkah.HASIL) }
-                TombolUtama("Copot Hayolo") { copot() }
+                TombolKedua(t("Balik ke hasil", "Back to results")) { vm.ke(Langkah.HASIL) }
+                TombolUtama(t("Hapus Hayolo", "Uninstall Hayolo")) { copot() }
             }
             false -> {
-                TombolKedua("Copot Hayolo") { copot() }
-                TombolUtama("Matikan Debugging") { context.buka(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, sorot = "toggle_adb_wireless") }
+                TombolKedua(t("Hapus Hayolo", "Uninstall Hayolo")) { copot() }
+                TombolUtama(t("Matikan debugging", "Turn off debugging")) { context.buka(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, sorot = "toggle_adb_wireless") }
             }
             null -> Unit
         }
     }) {
-        Judul("Beresin HP-nya")
+        Judul(t("Beresin HP-nya", "Clean up this phone"))
         when (keadaan.beres) {
-            true -> Text("Setelannya sudah balik kayak semula.")
-            false -> Text("Debugging nirkabelnya masih nyala. Matikan sendiri lewat tombol ini.")
-            null -> Text(keadaan.sedang ?: "Sebentar ya...")
+            true -> Text(t("Setelannya sudah balik kayak semula.", "Settings are back to how they were."))
+            false -> Text(t("Debugging nirkabelnya masih nyala. Matikan sendiri lewat tombol di bawah.", "Wireless debugging is still on. Turn it off with the button below."))
+            null -> Text(keadaan.sedang ?: t("Sebentar ya...", "One moment..."))
         }
         if (keadaan.beres != null) {
-            Text("Sudah kirim hasilnya ke HP kamu? Kalau dicopot, hasilnya ikut hilang.", style = GayaTebal)
+            Text(t("Sudah kirim hasilnya ke HP kamu? Kalau Hayolo dihapus, hasilnya ikut hilang.", "Sent the results to your phone? Uninstalling deletes them."), style = GayaTebal)
         }
     }
 }

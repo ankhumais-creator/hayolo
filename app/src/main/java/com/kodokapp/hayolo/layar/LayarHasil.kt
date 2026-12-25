@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.kodokapp.hayolo.Bahasa
 import com.kodokapp.hayolo.BuildConfig
 import com.kodokapp.hayolo.Keadaan
 import com.kodokapp.hayolo.Langkah
@@ -55,6 +56,7 @@ import com.kodokapp.hayolo.periksa.Kelompok
 import com.kodokapp.hayolo.periksa.Putusan
 import com.kodokapp.hayolo.periksa.Tes
 import com.kodokapp.hayolo.periksa.Vonis
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -66,12 +68,12 @@ fun warnaVonis(vonis: Vonis): Pair<Color, Color> = when (vonis) {
 }
 
 fun kalimatVonis(putusan: Putusan) = when (putusan.vonis) {
-    Vonis.JANGAN_BELI -> "Mending cari yang lain."
-    Vonis.TAWAR -> "Boleh dibeli, asal harganya turun."
+    Vonis.JANGAN_BELI -> t("Mending cari yang lain.", "Find another phone.")
+    Vonis.TAWAR -> t("Boleh dibeli, asal harganya turun.", "Worth buying if the price comes down.")
     Vonis.BELUM_LENGKAP ->
-        if (putusan.alasan.isEmpty()) "Belum ketemu masalah, tapi masih ada yang belum dicek."
-        else "Sudah ketemu yang bisa ditawar, tapi masih ada yang belum dicek. Jangan bayar dulu."
-    Vonis.AMAN -> "Semua tes pentingnya lolos."
+        if (putusan.alasan.isEmpty()) t("Belum ketemu masalah, tapi masih ada yang belum dicek.", "No problems yet, but some things haven’t been checked.")
+        else t("Sudah ketemu yang bisa ditawar, tapi masih ada yang belum dicek. Jangan bayar dulu.", "Found things to haggle over, but some haven’t been checked. Don’t pay yet.")
+    Vonis.AMAN -> t("Semua tes pentingnya lolos.", "Passed all the key tests.")
 }
 
 private val DIPANDU = setOf(Tes.IMEI, Tes.CAS, Tes.LAYAR, Tes.SENTUH, Tes.TOMBOL, Tes.FISIK, Tes.TELINGA, Tes.DEKAT, Tes.SIDIK)
@@ -121,17 +123,17 @@ fun LayarHasil(vm: Pemeriksaan, keadaan: Keadaan, alur: Alur, ulangi: (Tes) -> U
                     Text(kalimatVonis(putusan), color = tulisan, style = GayaTebal, textAlign = TextAlign.Center)
                 }
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (sibuk) Text(keadaan.sedang ?: "Lagi ngetes ulang...", style = GayaTebal)
+                    if (sibuk) Text(keadaan.sedang ?: t("Lagi ngetes ulang...", "Testing again..."), style = GayaTebal)
                     if (putusan.alasan.isNotEmpty()) {
-                        Subjudul("Alasannya")
+                        Subjudul(t("Alasannya", "Why"))
                         putusan.alasan.forEach { BarisHasil(it) }
                     }
                     if (putusan.sebelumBayar.isNotEmpty()) {
-                        Subjudul("Sebelum bayar")
+                        Subjudul(t("Sebelum bayar", "Before you pay"))
                         putusan.sebelumBayar.forEach { Text("- $it") }
                     }
                     if (putusan.belum.isNotEmpty()) {
-                        Subjudul("Belum dicek")
+                        Subjudul(t("Belum dicek", "Not checked yet"))
                         for (tes in putusan.belum) {
                             Text(
                                 tes.judul,
@@ -157,10 +159,10 @@ fun LayarHasil(vm: Pemeriksaan, keadaan: Keadaan, alur: Alur, ulangi: (Tes) -> U
                         Subjudul(kelompok.judul)
                         isi.forEach { BarisHasil(it) }
                     }
-                    Text("Hayolo nggak bisa mastiin layar atau baterai KW. Kalau ragu, bawa ke tukang servis.")
-                    TombolKedua("Beresin HP ini") { vm.ke(Langkah.BERES) }
-                    TombolTeks("Kirim saran") {
-                        context.bukaTautan("https://kodokapp.com/saran?app=hayolo&v=${BuildConfig.VERSION_NAME}")
+                    Text(t("Hayolo nggak bisa mastiin layar atau baterai KW. Kalau ragu, bawa ke tukang servis.", "Hayolo can’t tell if the screen or battery is a knockoff. Not sure? Ask a repair shop."))
+                    TombolKedua(t("Beresin HP ini", "Clean up this phone")) { vm.ke(Langkah.BERES) }
+                    TombolTeks(t("Kirim saran", "Send feedback")) {
+                        context.bukaTautan("https://kodokapp.com${t("/saran", "/en/feedback")}?app=hayolo&v=${BuildConfig.VERSION_NAME}")
                     }
                 }
             }
@@ -170,7 +172,7 @@ fun LayarHasil(vm: Pemeriksaan, keadaan: Keadaan, alur: Alur, ulangi: (Tes) -> U
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
-            TombolUtama(if (mengirim) "Lagi nyiapin..." else "Kirim hasilnya", aktif = !mengirim) {
+            TombolUtama(if (mengirim) t("Lagi nyiapin...", "Preparing...") else t("Kirim hasilnya", "Send results"), aktif = !mengirim) {
                 mengirim = true
                 scope.launch {
                     try {
@@ -183,7 +185,8 @@ fun LayarHasil(vm: Pemeriksaan, keadaan: Keadaan, alur: Alur, ulangi: (Tes) -> U
         }
     }
 
-    Donasi(alur)
+    // Donasinya lewat QRIS, cuma berlaku di Indonesia.
+    if (!Bahasa.inggris) Donasi(alur)
 }
 
 @Composable

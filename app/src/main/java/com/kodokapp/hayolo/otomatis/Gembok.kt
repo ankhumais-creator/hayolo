@@ -7,6 +7,7 @@ import com.kodokapp.hayolo.periksa.Hasil
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.PembacaRiwayat
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 import org.bouncycastle.asn1.ASN1Boolean
 import org.bouncycastle.asn1.ASN1Enumerated
 import org.bouncycastle.asn1.ASN1OctetString
@@ -39,11 +40,11 @@ object Gembok {
         val bukti = rantai?.firstOrNull()?.getExtensionValue(OID_BUKTI)?.let { runCatching { bacaBukti(it) }.getOrNull() }
         return when {
             rantai == null || bukti == null || !bukti.dariPerangkatKeras ->
-                Hasil(Tes.BOOTLOADER, Nilai.TIDAK_TERBACA, "Chip keamanannya nggak ngasih bukti.")
+                Hasil(Tes.BOOTLOADER, Nilai.TIDAK_TERBACA, t("Chip keamanannya nggak ngasih bukti.", "The security chip gave no proof."))
             !rantaiGoogle(rantai) ->
-                Hasil(Tes.BOOTLOADER, Nilai.TIDAK_TERBACA, "Buktinya bukan dari Google, jadi nggak bisa dipastikan.")
+                Hasil(Tes.BOOTLOADER, Nilai.TIDAK_TERBACA, t("Buktinya bukan dari Google, jadi nggak bisa dipastikan.", "The proof isn’t signed by Google, so it can’t be confirmed."))
             !bukti.terkunci || bukti.keadaan != 0 -> Hasil(Tes.BOOTLOADER, Nilai.CATATAN, PembacaRiwayat.BOOTLOADER_TERBUKA)
-            else -> Hasil(Tes.BOOTLOADER, Nilai.BAGUS, "Terkunci, sistemnya asli bawaan pabrik.")
+            else -> Hasil(Tes.BOOTLOADER, Nilai.BAGUS, PembacaRiwayat.BOOTLOADER_TERKUNCI)
         }
     }
 

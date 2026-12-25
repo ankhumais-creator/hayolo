@@ -8,9 +8,11 @@ import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
+import com.kodokapp.hayolo.Bahasa
 import com.kodokapp.hayolo.periksa.Hasil
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -43,24 +45,32 @@ class Gerak(private val context: Context) {
 
     suspend fun sensor(): Hasil {
         val gerak = kumpulkan(Sensor.TYPE_ACCELEROMETER, 1200)
-        if (gerak.isEmpty()) return Hasil(Tes.SENSOR, Nilai.CATATAN, "Sensor geraknya mati. Putar layar otomatis nggak bakal jalan.")
+        if (gerak.isEmpty()) return Hasil(Tes.SENSOR, Nilai.CATATAN, t("Sensor geraknya mati. Putar layar otomatis nggak bakal jalan.", "The motion sensor is dead. Auto-rotate won’t work."))
         val gravitasi = gerak.map(::panjang).sorted()[gerak.size / 2]
         if (abs(gravitasi - 9.8) > 2.0) {
-            return Hasil(Tes.SENSOR, Nilai.CATATAN, "Angka sensor geraknya ngaco (%.1f, harusnya 9,8).".format(gravitasi))
+            val pesan = t("Angka sensor geraknya ngaco (%.1f, harusnya 9,8).", "The motion sensor reading is wrong (%.1f, should be 9.8).")
+            return Hasil(Tes.SENSOR, Nilai.CATATAN, pesan.format(Bahasa.lokal, gravitasi))
         }
         val mati = buildList {
-            for ((jenis, nama) in listOf(Sensor.TYPE_GYROSCOPE to "giroskop", Sensor.TYPE_MAGNETIC_FIELD to "kompas")) {
+            for ((jenis, nama) in listOf(Sensor.TYPE_GYROSCOPE to t("giroskop", "gyroscope"), Sensor.TYPE_MAGNETIC_FIELD to t("kompas", "compass"))) {
                 if (sensor.getDefaultSensor(jenis) != null && kumpulkan(jenis, 1200).isEmpty()) add(nama)
             }
         }
         val tanpa = buildList {
-            if (sensor.getDefaultSensor(Sensor.TYPE_GYROSCOPE) == null) add("giroskop")
-            if (sensor.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) == null) add("kompas")
+            if (sensor.getDefaultSensor(Sensor.TYPE_GYROSCOPE) == null) add(t("giroskop", "gyroscope"))
+            if (sensor.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) == null) add(t("kompas", "compass"))
         }
         return when {
-            mati.isNotEmpty() -> Hasil(Tes.SENSOR, Nilai.CATATAN, "Ada sensor yang nggak ngirim data: ${mati.joinToString(" dan ")}.")
-            tanpa.isNotEmpty() -> Hasil(Tes.SENSOR, Nilai.BAGUS, "Normal. HP ini nggak punya ${tanpa.joinToString(" dan ")}.")
-            else -> Hasil(Tes.SENSOR, Nilai.BAGUS, "Sensor gerak, giroskop, dan kompas normal.")
+            mati.isNotEmpty() -> mati.joinToString(t(" dan ", " and ")).let {
+                Hasil(Tes.SENSOR, Nilai.CATATAN, t("Ada sensor yang nggak ngirim data: $it.", "No data from the $it."))
+            }
+            tanpa.isNotEmpty() -> tanpa.joinToString(t(" dan ", " or ")).let {
+                Hasil(Tes.SENSOR, Nilai.BAGUS, t("Normal. HP ini nggak punya $it.", "Normal. This phone has no $it."))
+            }
+            else -> Hasil(
+                Tes.SENSOR, Nilai.BAGUS,
+                t("Sensor gerak, giroskop, dan kompas normal.", "Motion sensor, gyroscope, and compass are normal."),
+            )
         }
     }
 
@@ -68,7 +78,7 @@ class Gerak(private val context: Context) {
     suspend fun getar(): Hasil {
         @Suppress("DEPRECATION")
         val penggetar = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        if (!penggetar.hasVibrator()) return Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, "HP ini bilang nggak punya motor getar.")
+        if (!penggetar.hasVibrator()) return Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, t("HP ini bilang nggak punya motor getar.", "This phone says it has no vibration motor."))
         // Motor bergetar 150-250 kali per detik, jadi sensornya harus dibaca secepat mungkin.
         val diam = goyangan(kumpulkan(Sensor.TYPE_ACCELEROMETER, 800, SensorManager.SENSOR_DELAY_FASTEST))
         // Dianggap alarm supaya tetap bergetar walau HP-nya disenyapkan.
@@ -81,10 +91,16 @@ class Gerak(private val context: Context) {
         val bergetar = goyangan(kumpulkan(Sensor.TYPE_ACCELEROMETER, 900, SensorManager.SENSOR_DELAY_FASTEST))
         penggetar.cancel()
         return when {
-            diam == null || bergetar == null -> Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, "Sensor geraknya nggak bisa dipakai buat ngecek.")
-            bergetar > diam * 2 && bergetar > 0.05 -> Hasil(Tes.GETAR, Nilai.BAGUS, "Getarnya kerasa.")
-            diam > 0.6 -> Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, "HP-nya lagi goyang. Taruh di meja, lalu ulangi.")
-            else -> Hasil(Tes.GETAR, Nilai.CATATAN, "Getarnya nggak kerasa. Motornya mungkin mati, atau getarnya dimatikan di Pengaturan.")
+            diam == null || bergetar == null -> Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, t("Sensor geraknya nggak bisa dipakai buat ngecek.", "The motion sensor can’t be used to check this."))
+            bergetar > diam * 2 && bergetar > 0.05 -> Hasil(Tes.GETAR, Nilai.BAGUS, t("Getarnya kerasa.", "Vibration works."))
+            diam > 0.6 -> Hasil(Tes.GETAR, Nilai.TIDAK_TERBACA, t("HP-nya lagi goyang. Taruh di meja, lalu ulangi.", "The phone was moving. Set it on a table and try again."))
+            else -> Hasil(
+                Tes.GETAR, Nilai.CATATAN,
+                t(
+                    "Getarnya nggak kerasa. Motornya mungkin mati, atau getarnya dimatikan di Pengaturan.",
+                    "No vibration felt. The motor may be dead, or vibration is off in Settings.",
+                ),
+            )
         }
     }
 

@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kodokapp.hayolo.Langkah
 import com.kodokapp.hayolo.Pemeriksaan
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 
 /** Status layar yang harus bertahan saat bolak-balik antar langkah. */
 class Alur(
@@ -77,7 +78,7 @@ fun Aplikasi(vm: Pemeriksaan) = TemaHayolo {
     }
     if (tanyaBerhenti) {
         Tanya(
-            null, "Berhenti periksa? Hasilnya hilang.", "Lanjut periksa", "Berhenti",
+            null, t("Berhenti periksa? Hasilnya hilang.", "Stop checking? You’ll lose the results."), t("Lanjut periksa", "Keep checking"), t("Berhenti", "Stop"),
             onBatal = { tanyaBerhenti = false },
             onLanjut = {
                 tanyaBerhenti = false

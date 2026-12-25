@@ -14,15 +14,16 @@ import android.widget.Toast
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
+import com.kodokapp.hayolo.Bahasa
 import com.kodokapp.hayolo.Keadaan
 import com.kodokapp.hayolo.R
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private const val LEBAR = 1080
 private const val TEPI = 56f
@@ -44,13 +45,13 @@ suspend fun bagikanLaporan(context: Context, keadaan: Keadaan) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.berkas", berkas)
         val kirim = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        kirim.clipData = ClipData.newUri(context.contentResolver, "Hasil Hayolo", uri)
-        context.startActivity(Intent.createChooser(kirim, "Kirim hasilnya"))
+        kirim.clipData = ClipData.newUri(context.contentResolver, t("Hasil Hayolo", "Hayolo results"), uri)
+        context.startActivity(Intent.createChooser(kirim, t("Kirim hasilnya", "Send results")))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Log.w("Hayolo", "laporan gagal", e)
-        Toast.makeText(context, "Gambarnya gagal dibuat. Screenshot aja layar ini.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, t("Gambarnya gagal dibuat. Screenshot aja layar ini.", "Couldn’t make the image. Take a screenshot instead."), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -82,10 +83,12 @@ private fun gambar(kanvas: Canvas, keadaan: Keadaan, huruf: Huruf): Int {
     tulis("Hayolo", huruf.judul, 110f, Merah.toArgb())
     keadaan.identitas?.let {
         tulis(it.nama, huruf.sub, 64f)
-        tulis("${it.android} · ${it.chipset} · GPU ${it.gpu}", huruf.isi, 34f)
-        tulis("RAM ${it.ram} GB, memori ${com.kodokapp.hayolo.periksa.namaMemori(it.memori)}", huruf.isi, 34f)
+        tulis("${it.android} · ${it.chipset} · GPU ${it.namaGpu}", huruf.isi, 34f)
+        val memori = com.kodokapp.hayolo.periksa.namaMemori(it.memori)
+        tulis(t("RAM ${it.ram} GB, memori $memori", "${it.ram} GB RAM, $memori storage"), huruf.isi, 34f)
     }
-    tulis(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("id-ID"))), huruf.isi, 34f)
+    val tanggal = DateTimeFormatter.ofPattern(t("d MMMM yyyy", "MMMM d, yyyy"), Bahasa.lokal)
+    tulis(LocalDate.now().format(tanggal), huruf.isi, 34f)
 
     val putusan = keadaan.putusan
     val (latar, tulisan) = warnaVonis(putusan.vonis)
@@ -103,24 +106,24 @@ private fun gambar(kanvas: Canvas, keadaan: Keadaan, huruf: Huruf): Int {
         tulis(judul, huruf.sub, 56f)
     }
     if (putusan.alasan.isNotEmpty()) {
-        bagian("Alasannya")
+        bagian(t("Alasannya", "Why"))
         putusan.alasan.forEach { tulis("- ${it.tes.judul}: ${it.isi}", huruf.isi, 34f) }
     }
     if (putusan.sebelumBayar.isNotEmpty()) {
-        bagian("Sebelum bayar")
+        bagian(t("Sebelum bayar", "Before you pay"))
         putusan.sebelumBayar.forEach { tulis("- $it", huruf.isi, 34f) }
     }
     if (putusan.belum.isNotEmpty()) {
-        bagian("Belum dicek")
+        bagian(t("Belum dicek", "Not checked yet"))
         tulis(putusan.belum.joinToString(", ") { it.judul }, huruf.isi, 34f)
     }
-    if (keadaan.hasil.isNotEmpty()) bagian("Semua hasil")
+    if (keadaan.hasil.isNotEmpty()) bagian(t("Semua hasil", "All results"))
     for (hasil in keadaan.hasil.values.sortedWith(compareBy({ it.tes.kelompok }, { it.tes }))) {
         gambarTanda(kanvas, hasil.cap, TEPI, y, 48f)
         tulis(hasil.tes.judul, huruf.tebal, 34f, x = TEPI + 68f, jarak = 2f)
         tulis(hasil.isi, huruf.isi, 32f, x = TEPI + 68f, jarak = 22f)
     }
     y += 24f
-    tulis("Dicek pakai Hayolo, kodokapp.com", huruf.tebal, 32f)
+    tulis(t("Dicek pakai Hayolo, kodokapp.com", "Checked with Hayolo, kodokapp.com/en"), huruf.tebal, 32f)
     return (y + TEPI).toInt()
 }

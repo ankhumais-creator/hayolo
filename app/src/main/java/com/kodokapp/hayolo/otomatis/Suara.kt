@@ -14,6 +14,7 @@ import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
 import com.kodokapp.hayolo.periksa.nilaiSuara
 import com.kodokapp.hayolo.periksa.porsiNadaStabil
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -33,7 +34,7 @@ class Suara(context: Context) {
         )
         try {
             if (perekam.state != AudioRecord.STATE_INITIALIZED) {
-                return@withContext Hasil(Tes.SUARA, Nilai.TIDAK_TERBACA, "Mik-nya lagi dipakai aplikasi lain.")
+                return@withContext Hasil(Tes.SUARA, Nilai.TIDAK_TERBACA, t("Mikrofonnya lagi dipakai aplikasi lain.", "Another app is using the mic."))
             }
             audio.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
                 ?.let(perekam::setPreferredDevice)

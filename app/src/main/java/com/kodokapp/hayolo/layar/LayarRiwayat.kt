@@ -33,6 +33,7 @@ import com.kodokapp.hayolo.adb.TahapAdb
 import com.kodokapp.hayolo.periksa.Kelompok
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.delay
 
 private val DARI_ADB = setOf(Tes.KREDIT, Tes.KESEHATAN, Tes.SIKLUS, Tes.BOOTLOADER, Tes.MEREK)
@@ -40,9 +41,9 @@ private val DARI_ADB = setOf(Tes.KREDIT, Tes.KESEHATAN, Tes.SIKLUS, Tes.BOOTLOAD
 @Composable
 fun LayarRiwayat(vm: Pemeriksaan, keadaan: Keadaan) {
     if (!vm.bisaRiwayat) {
-        Kerangka(bawah = { TombolUtama("Lanjut") { vm.lewatiRiwayat() } }) {
+        Kerangka(bawah = { TombolUtama(t("Lanjut", "Next")) { vm.lewatiRiwayat() } }) {
             Pembuka()
-            Text("HP ini Android-nya di bawah 11, jadi riwayatnya nggak bisa dibaca tanpa komputer.")
+            Text(t("HP ini Android-nya di bawah 11, jadi riwayatnya nggak bisa dibaca tanpa komputer.", "This phone is below Android 11, so its history can’t be read without a computer."))
         }
         return
     }
@@ -103,35 +104,39 @@ fun LayarRiwayat(vm: Pemeriksaan, keadaan: Keadaan) {
 
     Kerangka(bawah = {
         when {
-            selesai -> TombolUtama("Lanjut tes bareng") { vm.ke(Langkah.DIPANDU) }
+            selesai -> TombolUtama(t("Lanjut tes langsung", "Start guided tests")) { vm.ke(Langkah.DIPANDU) }
             nyambung -> Unit
-            aktif == 1 -> TombolUtama("Buka Wi-Fi") { context.buka(Settings.ACTION_WIFI_SETTINGS) }
-            aktif == 2 -> TombolUtama("Buka Tentang ponsel") { context.buka(Settings.ACTION_DEVICE_INFO_SETTINGS) }
-            else -> TombolUtama("Buka pengaturannya") { isiKode() }
+            aktif == 1 -> TombolUtama(t("Buka Wi-Fi", "Open Wi-Fi")) { context.buka(Settings.ACTION_WIFI_SETTINGS) }
+            aktif == 2 -> TombolUtama(t("Buka Tentang ponsel", "Open About phone")) { context.buka(Settings.ACTION_DEVICE_INFO_SETTINGS) }
+            else -> TombolUtama(t("Buka pengaturannya", "Open settings")) { isiKode() }
         }
     }) {
         Pembuka()
         if (!selesai && !nyambung) {
-            Langkahnya(1, aktif, "Sambungkan Wi-Fi", "Hotspot dari HP kamu juga bisa.")
+            Langkahnya(1, aktif, t("Sambungkan Wi-Fi", "Connect to Wi-Fi"), t("Hotspot dari HP kamu juga bisa.", "Your phone’s hotspot works too."))
             Langkahnya(
-                2, aktif, "Nyalakan Opsi Developer",
-                "Buka Tentang ponsel, lalu pencet Nomor versi 7 kali. Di Xiaomi namanya Versi OS.",
+                2, aktif, t("Nyalakan Opsi developer", "Turn on Developer options"),
+                t("Buka Tentang ponsel, lalu pencet Nomor build 7 kali. Di Xiaomi namanya Versi OS, di Samsung Nomor versi.", "Open About phone, then tap Build number 7 times. On Xiaomi, it’s OS version."),
             )
             Langkahnya(
-                3, aktif, "Isi kodenya",
-                "Buka Debugging nirkabel (di Xiaomi: Proses debug nirkabel), nyalakan, lalu pencet Sambungkan perangkat dengan kode penyambungan. " +
-                    "Kodenya diketik di notifikasi Hayolo: geser layar dari atas, pencet panahnya, lalu Isi kode. Jangan tutup jendela kodenya.",
+                3, aktif, t("Isi kodenya", "Enter the code"),
+                t(
+                    "Buka Proses debug nirkabel (di sebagian HP: Debugging nirkabel), nyalakan, lalu pencet Sambungkan perangkat dengan kode penyambungan. " +
+                        "Kodenya diketik di notifikasi Hayolo: geser layar dari atas, pencet panahnya, lalu Isi kode. Jangan tutup jendela kodenya.",
+                    "Open Wireless debugging, turn it on, then tap Pair device with pairing code. " +
+                        "Type the code in the Hayolo notification: swipe down, tap the arrow, then Enter code. Keep the code window open.",
+                ),
             )
             when (status.tahap) {
-                TahapAdb.MENCARI -> "Nunggu jendela kodenya dibuka"
-                TahapAdb.SIAP_KODE -> "Ketik kodenya di notifikasi"
-                TahapAdb.MEMASANGKAN -> "Lagi nyambungin"
+                TahapAdb.MENCARI -> t("Nunggu jendela kodenya dibuka", "Waiting for the code window")
+                TahapAdb.SIAP_KODE -> t("Ketik kodenya di notifikasi", "Type the code in the notification")
+                TahapAdb.MEMASANGKAN -> t("Lagi nyambungin", "Connecting")
                 else -> null
             }?.let { Text(it, style = GayaTebal) }
-            if (ditolak) Text("Notifikasinya dibutuhkan buat ngetik kode. Izinkan dulu, lalu pencet lagi.", style = GayaTebal)
-            status.galat?.let { Text(it, style = GayaTebal) }
+            if (ditolak) Text(t("Kodenya diketik di notifikasi. Izinkan notifikasi dulu, lalu pencet lagi.", "You type the code in a notification. Allow notifications, then tap again."), style = GayaTebal)
+            status.galat?.let { Text(it(), style = GayaTebal) }
         } else {
-            if (nyambung && !selesai) Text("Nyambung", style = GayaTebal)
+            if (nyambung && !selesai) Text(t("Nyambung", "Connected"), style = GayaTebal)
             keadaan.sedang?.let { Text(it, style = GayaTebal) }
             keadaan.hasil.values
                 .filter { it.tes.kelompok == Kelompok.RIWAYAT || it.tes in DARI_ADB }
@@ -141,15 +146,18 @@ fun LayarRiwayat(vm: Pemeriksaan, keadaan: Keadaan) {
                 .forEach { BarisHasil(it) }
         }
         if (!selesai) {
-            TombolTeks("Penjualnya nggak mau") { tanyaTolak = true }
-            TombolTeks("Nggak bisa nyambung") { vm.lewatiRiwayat() }
+            TombolTeks(t("Penjualnya nggak mau", "Seller says no")) { tanyaTolak = true }
+            TombolTeks(t("Nggak bisa nyambung", "Can’t connect")) { vm.lewatiRiwayat() }
         }
     }
     if (tanyaTolak) {
         Tanya(
             null,
-            "Kalau penjual nggak mau riwayat HP-nya dibaca, mending jangan dibeli. Yakin dia nggak mau?",
-            "Coba lagi", "Iya, nggak mau",
+            t(
+                "Kalau penjual nggak mau riwayat HP-nya dibaca, mending jangan dibeli. Yakin dia nggak mau?",
+                "If the seller won’t let you read the history, don’t buy the phone. Did they really say no?",
+            ),
+            t("Coba lagi", "Try again"), t("Iya, nggak mau", "Yes, they refused"),
             onBatal = { tanyaTolak = false },
             onLanjut = {
                 tanyaTolak = false
@@ -161,8 +169,8 @@ fun LayarRiwayat(vm: Pemeriksaan, keadaan: Keadaan) {
 
 @Composable
 private fun Pembuka() {
-    Judul("Baca riwayat")
-    Text("Ini yang nggak kelihatan dari luar: sering restart, akun yang tertinggal, dan kunci cicilan.")
+    Judul(t("Baca riwayat", "Read history"))
+    Text(t("Ini yang nggak kelihatan dari luar: sering restart, akun yang masih nyangkut, dan kunci cicilan.", "What you can’t see from the outside: frequent restarts, leftover accounts, and finance locks."))
 }
 
 @Composable

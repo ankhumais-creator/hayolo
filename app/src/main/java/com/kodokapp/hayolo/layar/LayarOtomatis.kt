@@ -17,6 +17,7 @@ import com.kodokapp.hayolo.Langkah
 import com.kodokapp.hayolo.Pemeriksaan
 import com.kodokapp.hayolo.periksa.Nilai
 import com.kodokapp.hayolo.periksa.Tes
+import com.kodokapp.hayolo.t
 
 private val BISA_DIULANG = setOf(
     Tes.SENSOR, Tes.GETAR, Tes.SUARA, Tes.KAMERA, Tes.SENTER, Tes.WIFI, Tes.BLUETOOTH, Tes.NFC, Tes.SIM, Tes.GPS, Tes.BEBAN,
@@ -26,9 +27,9 @@ private val BISA_DIULANG = setOf(
 fun LayarOtomatis(vm: Pemeriksaan, keadaan: Keadaan, ulangi: (Tes) -> Unit) {
     val kelar = keadaan.sedang == null && keadaan.maju >= 1f
     val maju by animateFloatAsState(keadaan.maju, label = "maju")
-    Kerangka(bawah = if (kelar) ({ TombolUtama("Lanjut baca riwayat") { vm.ke(Langkah.RIWAYAT) } }) else null) {
-        Judul(if (kelar) "Kelar" else "Lagi dicek")
-        if (!kelar) Text("Pegang HP-nya, jangan ditutupi kameranya. Sekitar satu menit.")
+    Kerangka(bawah = if (kelar) ({ TombolUtama(t("Lanjut baca riwayat", "Read history")) { vm.ke(Langkah.RIWAYAT) } }) else null) {
+        Judul(if (kelar) t("Kelar", "Done") else t("Lagi dicek", "Checking"))
+        if (!kelar) Text(t("Pegang HP-nya, kameranya jangan ketutup. Sekitar satu menit.", "Hold the phone and don’t cover the cameras. About a minute."))
         LinearProgressIndicator(
             progress = { maju },
             modifier = Modifier.fillMaxWidth().height(12.dp),

@@ -1,5 +1,6 @@
 package com.kodokapp.hayolo.periksa
 
+import com.kodokapp.hayolo.t
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -23,24 +24,26 @@ object PembacaRiwayat {
      * [resmi]: angka state-of-health dari Android sendiri. [statistik]: keluaran `dumpsys batterystats`.
      */
     fun kesehatan(resmi: Int?, dumpsysBattery: String, sysfs: String, statistik: String): Hasil {
-        if (resmi != null && resmi in 1..100) return nilaiKesehatan(resmi, "kata Android")
+        if (resmi != null && resmi in 1..100) return nilaiKesehatan(resmi, t("kata Android", "from Android"))
 
         // Samsung: angka dari pengendali baterainya. -1 berarti nggak pernah diisi.
         val samsung = angka(dumpsysBattery, "mSavedBatteryAsoc")
-        if (samsung != null && samsung in 1..100) return nilaiKesehatan(samsung, "catatan Samsung")
+        if (samsung != null && samsung in 1..100) return nilaiKesehatan(samsung, t("catatan Samsung", "Samsung’s record"))
 
         val penuh = angka(sysfs, "charge_full")
         val pabrik = angka(sysfs, "charge_full_design")
         if (penuh != null && pabrik != null && penuh > 0 && pabrik > 0) {
-            return nilaiKesehatan((penuh * 100.0 / pabrik).roundToInt(), "${kapasitas(penuh)} dari ${kapasitas(pabrik)}")
+            val sumber = t("${kapasitas(penuh)} dari ${kapasitas(pabrik)}", "${kapasitas(penuh)} of ${kapasitas(pabrik)}")
+            return nilaiKesehatan((penuh * 100.0 / pabrik).roundToInt(), sumber)
         }
 
         val belajar = angka(statistik, "Last learned battery capacity")
         val perkiraan = angka(statistik, "Estimated battery capacity")
         if (belajar != null && perkiraan != null && belajar > 0 && perkiraan > 0) {
-            return nilaiKesehatan((belajar * 100.0 / perkiraan).roundToInt(), "perkiraan Android, $belajar dari $perkiraan mAh")
+            val sumber = t("perkiraan Android, $belajar dari $perkiraan mAh", "Android estimate, $belajar of $perkiraan mAh")
+            return nilaiKesehatan((belajar * 100.0 / perkiraan).roundToInt(), sumber)
         }
-        return Hasil(Tes.KESEHATAN, Nilai.TIDAK_TERBACA, "Merek ini nggak ngasih lihat kesehatan baterainya.")
+        return Hasil(Tes.KESEHATAN, Nilai.TIDAK_TERBACA, t("Merek ini nggak ngasih lihat kesehatan baterainya.", "This brand doesn’t show battery health."))
     }
 
     private fun kapasitas(mentah: Int) = "${if (mentah > 100_000) mentah / 1000 else mentah} mAh"
@@ -75,33 +78,55 @@ object PembacaRiwayat {
         return when {
             paksa.size >= 2 || paksa.size + sistemMacet >= 3 -> Hasil(
                 Tes.RESTART, Nilai.CATATAN,
-                "Sering mati atau restart sendiri: ${paksa.size} kali restart paksa, $sistemMacet kali sistem macet belakangan ini.",
+                t(
+                    "Sering mati atau restart sendiri: ${paksa.size} kali restart paksa, $sistemMacet kali sistem macet belakangan ini.",
+                    "Keeps shutting down or restarting: ${jamak(paksa.size, "forced restart")}, ${jamak(sistemMacet, "system freeze")} lately.",
+                ),
             )
-            paksa.isNotEmpty() || sistemMacet > 0 -> Hasil(
-                Tes.RESTART, Nilai.BAGUS,
-                "Pernah ${paksa.size + sistemMacet} kali macet belakangan ini. Sesekali masih wajar.",
-            )
+            paksa.isNotEmpty() || sistemMacet > 0 -> (paksa.size + sistemMacet).let { n ->
+                Hasil(
+                    Tes.RESTART, Nilai.BAGUS,
+                    t(
+                        "Pernah $n kali macet belakangan ini. Sesekali masih wajar.",
+                        "Froze ${if (n == 1) "once" else "$n times"} lately. Once in a while is normal.",
+                    ),
+                )
+            }
             catatan.isEmpty() && boot.isEmpty() -> Hasil(
-                Tes.RESTART, Nilai.TIDAK_TERBACA, "Catatannya kosong. Bisa jadi HP-nya baru direset.",
+                Tes.RESTART, Nilai.TIDAK_TERBACA,
+                t("Catatannya kosong. Bisa jadi HP-nya baru direset.", "The logs are empty. The phone may have just been reset."),
             )
-            else -> Hasil(Tes.RESTART, Nilai.BAGUS, "Nggak ada catatan mati atau macet belakangan ini.")
+            else -> Hasil(
+                Tes.RESTART, Nilai.BAGUS,
+                t("Nggak ada catatan mati atau macet belakangan ini.", "No recent shutdowns or freezes on record."),
+            )
         }
     }
+
+    private fun jamak(n: Int, satu: String) = if (n == 1) "1 $satu" else "$n ${satu}s"
 
     /** [jenis]: satu jenis akun per baris. Nama akunnya sudah dibuang di sisi shell. */
     fun akun(jenis: String): Hasil {
         val semua = jenis.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val pengunci = semua.mapNotNull { AKUN_PENGUNCI[it] }.distinct()
+        val nama = pengunci.joinToString(", ")
         return when {
-            semua.isEmpty() -> Hasil(Tes.AKUN, Nilai.BAGUS, "Nggak ada akun yang tertinggal.")
+            semua.isEmpty() -> Hasil(Tes.AKUN, Nilai.BAGUS, t("Nggak ada akun yang masih nyangkut.", "No accounts left on it."))
             pengunci.isEmpty() -> Hasil(
-                Tes.AKUN, Nilai.BAGUS, "Masih ada akun aplikasi biasa. Hilang sendiri waktu direset.",
-                sebelumBayar = "Reset pabrik HP-nya di depan kamu.",
+                Tes.AKUN, Nilai.BAGUS,
+                t("Masih ada akun aplikasi biasa. Hilang sendiri waktu direset.", "Only regular app accounts left. A reset removes them."),
+                sebelumBayar = t("Reset pabrik HP-nya di depan kamu.", "Factory reset the phone in front of you."),
             )
             else -> Hasil(
                 Tes.AKUN, Nilai.BAGUS,
-                "Masih ada akun ${pengunci.joinToString(", ")}. HP bisa terkunci kalau direset sebelum akunnya keluar.",
-                sebelumBayar = "Minta penjual keluar dari akun ${pengunci.joinToString(", ")}, lalu reset pabrik HP-nya di depan kamu.",
+                t(
+                    "Masih ada akun $nama. HP bisa terkunci kalau direset sebelum akunnya keluar.",
+                    "Still signed in to $nama. A reset before signing out can lock the phone.",
+                ),
+                sebelumBayar = t(
+                    "Minta penjual keluar dari akun $nama, lalu reset pabrik HP-nya di depan kamu.",
+                    "Have the seller sign out of $nama. Then factory reset the phone in front of you.",
+                ),
             )
         }
     }
@@ -127,13 +152,29 @@ object PembacaRiwayat {
         val terpasang = paket.lines().map { it.removePrefix("package:").trim() }
         val pengunci = terpasang.firstOrNull { p -> PAKET_PENGUNCI.any { it.containsMatchIn(p) } }
         return when {
-            pemilik != null -> Hasil(Tes.KREDIT, Nilai.BAHAYA, "HP ini masih dipegang aplikasi pengendali ($pemilik). Biasanya HP cicilan atau HP kantor.")
-            kg.equals("Active", true) || kg.equals("Locked", true) ->
-                Hasil(Tes.KREDIT, Nilai.BAHAYA, "Kunci cicilan Samsung masih aktif di HP ini.")
-            pengunci != null -> Hasil(Tes.KREDIT, Nilai.BAHAYA, "Ada aplikasi pengunci cicilan ($pengunci). Minta bukti lunasnya.")
-            "Device Policy" !in kebijakan ->
-                Hasil(Tes.KREDIT, Nilai.TIDAK_TERBACA, "HP ini nggak ngasih lihat status kuncinya.")
-            else -> Hasil(Tes.KREDIT, Nilai.BAGUS, "Nggak ketemu kunci cicilan atau kantor.")
+            pemilik != null -> Hasil(
+                Tes.KREDIT, Nilai.BAHAYA,
+                t(
+                    "HP ini masih dipegang aplikasi pengelola ($pemilik). Biasanya HP cicilan atau HP kantor.",
+                    "A device manager app still controls this phone ($pemilik). Usually a financed or company phone.",
+                ),
+            )
+            kg.equals("Active", true) || kg.equals("Locked", true) -> Hasil(
+                Tes.KREDIT, Nilai.BAHAYA,
+                t("Kunci cicilan Samsung masih aktif di HP ini.", "Samsung’s finance lock is still active on this phone."),
+            )
+            pengunci != null -> Hasil(
+                Tes.KREDIT, Nilai.BAHAYA,
+                t(
+                    "Ada aplikasi pengunci cicilan ($pengunci). Minta bukti lunasnya.",
+                    "Found a finance lock app ($pengunci). Ask for proof it’s paid off.",
+                ),
+            )
+            "Device Policy" !in kebijakan -> Hasil(
+                Tes.KREDIT, Nilai.TIDAK_TERBACA,
+                t("HP ini nggak ngasih lihat status kuncinya.", "This phone doesn’t show its lock status."),
+            )
+            else -> Hasil(Tes.KREDIT, Nilai.BAGUS, t("Nggak ketemu kunci cicilan atau kantor.", "No finance or company lock found."))
         }
     }
 
@@ -152,12 +193,21 @@ object PembacaRiwayat {
         val vbmeta = prop["ro.boot.vbmeta.device_state"].orEmpty()
         return when {
             prop["ro.boot.warranty_bit"] == "1" || prop["ro.warranty_bit"] == "1" ->
-                Hasil(Tes.BOOTLOADER, Nilai.CATATAN, "Segel Knox-nya sudah jebol. HP ini pernah dioprek.")
+                Hasil(
+                    Tes.BOOTLOADER, Nilai.CATATAN,
+                    t("Segel Knox-nya sudah jebol. HP ini pernah dioprek.", "The Knox seal is tripped. Someone has tinkered with this phone."),
+                )
             keadaan == "orange" || terkunci == "0" || vbmeta == "unlocked" -> Hasil(Tes.BOOTLOADER, Nilai.CATATAN, BOOTLOADER_TERBUKA)
-            keadaan == "green" && (terkunci == "1" || vbmeta == "locked") -> Hasil(Tes.BOOTLOADER, Nilai.BAGUS, "Terkunci, sistemnya asli bawaan pabrik.")
+            keadaan == "green" && (terkunci == "1" || vbmeta == "locked") -> Hasil(Tes.BOOTLOADER, Nilai.BAGUS, BOOTLOADER_TERKUNCI)
             else -> null
         }
     }
 
-    const val BOOTLOADER_TERBUKA = "Sudah dibuka, sistemnya bisa diganti orang. Aplikasi bank bisa nolak jalan di sini."
+    val BOOTLOADER_TERBUKA
+        get() = t(
+            "Sudah dibuka, sistemnya bisa diganti orang. Aplikasi bank bisa nggak mau jalan di sini.",
+            "Unlocked, so someone could replace the system. Banking apps may refuse to run on it.",
+        )
+
+    val BOOTLOADER_TERKUNCI get() = t("Terkunci, sistemnya asli bawaan pabrik.", "Locked, with the original factory system.")
 }

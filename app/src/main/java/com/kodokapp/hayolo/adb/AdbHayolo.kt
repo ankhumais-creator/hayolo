@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 enum class TahapAdb { PUTUS, MENCARI, SIAP_KODE, MEMASANGKAN, TERSAMBUNG }
 
-data class StatusAdb(val tahap: TahapAdb = TahapAdb.PUTUS, val galat: String? = null)
+/** [galat] berupa fungsi supaya ikut bahasa waktu ditampilkan. */
+data class StatusAdb(val tahap: TahapAdb = TahapAdb.PUTUS, val galat: (() -> String)? = null)
 
 data class HasilPerintah(val kode: Int, val teks: String)
 
@@ -60,7 +61,7 @@ class AdbHayolo private constructor(context: Context) : AbsAdbConnectionManager(
     override fun getCertificate(): Certificate = kunci.ensureKeys().second
     override fun getDeviceName(): String = "Hayolo"
 
-    fun ubahTahap(tahap: TahapAdb, galat: String? = null) {
+    fun ubahTahap(tahap: TahapAdb, galat: (() -> String)? = null) {
         if (_status.value.tahap == TahapAdb.TERSAMBUNG && isConnected) return
         _status.value = StatusAdb(tahap, galat)
     }

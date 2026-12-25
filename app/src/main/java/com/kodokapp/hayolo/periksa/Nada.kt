@@ -1,5 +1,6 @@
 package com.kodokapp.hayolo.periksa
 
+import com.kodokapp.hayolo.t
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -33,9 +34,19 @@ fun porsiNadaStabil(sampel: ShortArray, laju: Int, frekuensi: Double): Double {
 fun nilaiSuara(sunyi: List<Double>, bunyi: List<Double>, adaSuara: Boolean): Hasil {
     val kedengaran = sunyi.zip(bunyi).count { (s, b) -> b > 0.10 && b > s * 3 }
     return when {
-        !adaSuara -> Hasil(Tes.SUARA, Nilai.CATATAN, "Mik-nya nggak nangkap suara sama sekali.")
-        kedengaran == bunyi.size -> Hasil(Tes.SUARA, Nilai.BAGUS, "Speaker bunyi dan mik kedengaran jelas.")
-        kedengaran > 0 -> Hasil(Tes.SUARA, Nilai.CATATAN, "Suaranya cuma kedengaran sebagian. Speaker atau mik-nya mungkin lemah.")
-        else -> Hasil(Tes.SUARA, Nilai.CATATAN, "Mik nggak nangkap bunyi speaker. Salah satunya mungkin rusak.")
+        !adaSuara -> Hasil(Tes.SUARA, Nilai.CATATAN, t("Mikrofonnya nggak nangkap suara sama sekali.", "The mic didn’t pick up any sound."))
+        kedengaran == bunyi.size ->
+            Hasil(Tes.SUARA, Nilai.BAGUS, t("Speaker bunyi dan mikrofon nangkap suaranya jelas.", "The speaker played and the mic heard it clearly."))
+        kedengaran > 0 -> Hasil(
+            Tes.SUARA, Nilai.CATATAN,
+            t(
+                "Suaranya cuma kedengaran sebagian. Speaker atau mikrofonnya mungkin lemah.",
+                "The sound only partly came through. The speaker or mic may be weak.",
+            ),
+        )
+        else -> Hasil(
+            Tes.SUARA, Nilai.CATATAN,
+            t("Mikrofon nggak nangkap bunyi speaker. Salah satunya mungkin rusak.", "The mic didn’t hear the speaker. One of them may be broken."),
+        )
     }
 }

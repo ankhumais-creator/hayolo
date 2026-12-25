@@ -14,6 +14,7 @@ import com.kodokapp.hayolo.periksa.arusMa
 import com.kodokapp.hayolo.periksa.nilaiBeban
 import com.kodokapp.hayolo.periksa.nilaiSiklus
 import com.kodokapp.hayolo.periksa.teganganMv
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -48,7 +49,7 @@ class Baterai(private val context: Context) {
         ukur: suspend () -> Contoh? = { contoh() },
         maju: (Float) -> Unit = {},
     ): Hasil = withContext(Dispatchers.IO) {
-        if (dicolok) return@withContext Hasil(Tes.BEBAN, Nilai.DILEWATI, "HP-nya lagi dicas. Cabut dulu, lalu ulangi.")
+        if (dicolok) return@withContext Hasil(Tes.BEBAN, Nilai.DILEWATI, t("HP-nya lagi dicas. Cabut dulu, lalu ulangi.", "The phone is charging. Unplug it, then run this again."))
         val levelAwal = siaran()?.angka(BatteryManager.EXTRA_LEVEL) ?: 0
         val santai = catat(4_000, ukur) {}
         val jalan = AtomicBoolean(true)

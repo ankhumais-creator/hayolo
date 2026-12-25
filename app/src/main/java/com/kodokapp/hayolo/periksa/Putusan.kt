@@ -1,10 +1,14 @@
 package com.kodokapp.hayolo.periksa
 
-enum class Vonis(val judul: String) {
-    JANGAN_BELI("Jangan beli"),
-    TAWAR("Tawar lagi"),
-    BELUM_LENGKAP("Belum lengkap"),
-    AMAN("Aman"),
+import com.kodokapp.hayolo.t
+
+enum class Vonis(private val teks: () -> String) {
+    JANGAN_BELI({ t("Jangan beli", "Don’t buy") }),
+    TAWAR({ t("Tawar lagi", "Haggle") }),
+    BELUM_LENGKAP({ t("Belum lengkap", "Not finished") }),
+    AMAN({ t("Aman", "Looks good") });
+
+    val judul get() = teks()
 }
 
 data class Putusan(

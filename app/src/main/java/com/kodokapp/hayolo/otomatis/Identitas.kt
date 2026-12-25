@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.storage.StorageManager
 import com.kodokapp.hayolo.periksa.memoriDijual
 import com.kodokapp.hayolo.periksa.ramDijual
+import com.kodokapp.hayolo.t
 
 data class Identitas(
     val nama: String,
@@ -18,7 +19,10 @@ data class Identitas(
     val gpu: String,
     val ram: Int,
     val memori: Int,
-)
+) {
+    /** Diterjemahkan waktu ditampilkan, karena identitasnya cuma dibaca sekali. */
+    val namaGpu get() = gpu.ifEmpty { t("nggak kebaca", "can’t read") }
+}
 
 fun bacaIdentitas(context: Context): Identitas {
     val info = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
@@ -27,7 +31,7 @@ fun bacaIdentitas(context: Context): Identitas {
         nama = if (Build.MODEL.startsWith(Build.BRAND, true)) Build.MODEL else "${Build.BRAND.replaceFirstChar(Char::uppercase)} ${Build.MODEL}",
         android = "Android ${Build.VERSION.RELEASE}",
         chipset = if (Build.VERSION.SDK_INT >= 31) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else Build.HARDWARE,
-        gpu = runCatching(::bacaGpu).getOrDefault("").ifEmpty { "nggak kebaca" },
+        gpu = runCatching(::bacaGpu).getOrDefault(""),
         ram = ramDijual(info.totalMem),
         memori = memoriDijual(penyimpanan),
     )

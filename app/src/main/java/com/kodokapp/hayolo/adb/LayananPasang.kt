@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.kodokapp.hayolo.HayoloApp
 import com.kodokapp.hayolo.MainActivity
 import com.kodokapp.hayolo.R
+import com.kodokapp.hayolo.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,11 +46,11 @@ class LayananPasang : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             AKSI_KODE -> {
-                keDepan(notifCari("Lagi nyambungin..."))
+                keDepan(notifCari(t("Lagi nyambungin...", "Connecting...")))
                 terimaKode(intent.getStringExtra(EKSTRA_KODE).orEmpty())
             }
             else -> {
-                keDepan(notifCari(PETUNJUK))
+                keDepan(notifCari(petunjuk()))
                 cari()
             }
         }
@@ -95,16 +96,21 @@ class LayananPasang : Service() {
                 host = h ?: PairingLogic.LOOPBACK_HOST
                 port = p
                 adb.ubahTahap(TahapAdb.SIAP_KODE)
-                if (!sedangPasang.get()) kabari(notifKode("Ketik 6 angka yang tampil di layar. Jangan tutup jendelanya."))
+                if (!sedangPasang.get()) kabari(notifKode(t("Ketik 6 angka yang muncul di layar. Jangan tutup jendelanya.", "Type the 6 digits on screen. Keep that window open.")))
             } else {
                 port = -1
                 if (!sedangPasang.get()) {
                     adb.ubahTahap(TahapAdb.MENCARI)
-                    kabari(notifCari(PETUNJUK))
+                    kabari(notifCari(petunjuk()))
                 }
             }
         }.also { it.start() }
     }
+
+    private fun petunjuk() = t(
+        "Pencet \"Sambungkan perangkat dengan kode penyambungan\".",
+        "Tap \"Pair device with pairing code\".",
+    )
 
     private fun terimaKode(mentah: String) {
         aturBatas()
@@ -112,10 +118,10 @@ class LayananPasang : Service() {
         val p = port
         when {
             p <= 0 -> {
-                kabari(notifCari("Jendela kodenya sudah ketutup. Buka lagi, nanti muncul kode baru."))
+                kabari(notifCari(t("Jendela kodenya sudah ketutup. Buka lagi, nanti muncul kode baru.", "The code window closed. Open it again for a new code.")))
                 cari()
             }
-            kode.length != 6 -> kabari(notifKode("Kodenya harus 6 angka. Coba lagi."))
+            kode.length != 6 -> kabari(notifKode(t("Kodenya harus 6 angka. Coba lagi.", "The code needs 6 digits. Try again.")))
             sedangPasang.compareAndSet(false, true) -> scope.launch {
                 try {
                     pasangkan(host ?: PairingLogic.LOOPBACK_HOST, p, kode)
@@ -129,8 +135,10 @@ class LayananPasang : Service() {
     private suspend fun pasangkan(h: String, p: Int, kode: String) {
         val adb = AdbHayolo.ambil(this)
         if (adb.pasangkan(h, p, kode).isFailure) {
-            adb.ubahTahap(TahapAdb.MENCARI, "Kodenya ditolak. Buka lagi jendela kodenya, lalu ketik yang baru.")
-            kabari(notifCari("Kodenya ditolak. Tutup jendelanya, buka lagi, lalu ketik kode baru."))
+            adb.ubahTahap(TahapAdb.MENCARI) {
+                t("Kodenya ditolak. Buka lagi jendela kodenya, lalu ketik yang baru.", "Code rejected. Open the code window again and type the new one.")
+            }
+            kabari(notifCari(t("Kodenya ditolak. Tutup jendelanya, buka lagi, lalu ketik kode baru.", "Code rejected. Close the window, reopen it, and type the new code.")))
             cari()
             return
         }
@@ -138,15 +146,20 @@ class LayananPasang : Service() {
         if (adb.sambung().isFailure) {
             delay(1500)
             adb.sambung().onFailure {
-                adb.ubahTahap(TahapAdb.PUTUS, "Kodenya cocok, tapi belum nyambung. Matikan lalu nyalakan lagi Debugging Nirkabel.")
+                adb.ubahTahap(TahapAdb.PUTUS) {
+                    t(
+                        "Kodenya cocok, tapi belum nyambung. Matikan lalu nyalakan lagi Debugging nirkabel.",
+                        "The code worked, but it hasn’t connected. Turn Wireless debugging off and on.",
+                    )
+                }
             }
         }
         selesai()
         if (adb.status.value.tahap == TahapAdb.TERSAMBUNG) {
             getSystemService(NotificationManager::class.java)?.notify(
                 NOTIF + 1,
-                dasar(HayoloApp.SALURAN_KODE).setContentTitle("Sudah nyambung")
-                    .setContentText("Balik ke Hayolo buat lanjut.").setAutoCancel(true).build(),
+                dasar(HayoloApp.SALURAN_KODE).setContentTitle(t("Sudah nyambung", "Connected"))
+                    .setContentText(t("Balik ke Hayolo buat lanjut.", "Go back to Hayolo to continue.")).setAutoCancel(true).build(),
             )
         }
     }
@@ -180,7 +193,7 @@ class LayananPasang : Service() {
         )
 
     private fun notifCari(teks: String) = dasar(HayoloApp.SALURAN_STATUS)
-        .setContentTitle("Nunggu jendela kode")
+        .setContentTitle(t("Nunggu jendela kode", "Waiting for the code window"))
         .setContentText(teks)
         .setStyle(NotificationCompat.BigTextStyle().bigText(teks))
         .setOngoing(true)
@@ -191,12 +204,12 @@ class LayananPasang : Service() {
             this, 1, Intent(this, PenerimaKode::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
-        val aksi = NotificationCompat.Action.Builder(R.drawable.ic_notif, "Isi kode", balas)
-            .addRemoteInput(RemoteInput.Builder(EKSTRA_KODE).setLabel("6 angka").build())
+        val aksi = NotificationCompat.Action.Builder(R.drawable.ic_notif, t("Isi kode", "Enter code"), balas)
+            .addRemoteInput(RemoteInput.Builder(EKSTRA_KODE).setLabel(t("6 angka", "6 digits")).build())
             .setAllowGeneratedReplies(false)
             .build()
         return dasar(HayoloApp.SALURAN_KODE)
-            .setContentTitle("Isi kodenya di sini")
+            .setContentTitle(t("Isi kodenya di sini", "Enter the code here"))
             .setContentText(teks)
             .setStyle(NotificationCompat.BigTextStyle().bigText(teks))
             .addAction(aksi)
@@ -209,7 +222,6 @@ class LayananPasang : Service() {
         const val AKSI_KODE = "kode"
         const val EKSTRA_KODE = "kode"
         private const val NOTIF = 41
-        private const val PETUNJUK = "Pencet \"Sambungkan perangkat dengan kode penyambungan\"."
 
         fun mulai(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, LayananPasang::class.java))
